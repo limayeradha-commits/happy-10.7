@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>for you ♡</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Crimson+Pro:ital,wght@0,300;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Crimson Pro', serif;
+    overflow: hidden;
+    position: relative;
+    cursor: default;
+  }
+
+  /* Subtle dot grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: radial-gradient(circle, #f0c4cc 1px, transparent 1px);
+    background-size: 28px 28px;
+    opacity: 0.3;
+    pointer-events: none;
+  }
+
+  /* ── Floating petals (ambient) ── */
+  .petal-float {
+    position: fixed;
+    pointer-events: none;
+    font-size: 1rem;
+    opacity: 0;
+    animation: floatUp 8s ease-in-out infinite;
+  }
+
+  @keyframes floatUp {
+    0% { transform: translateY(110vh) rotate(0deg); opacity: 0; }
+    10% { opacity: 0.4; }
+    90% { opacity: 0.2; }
+    100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+  }
+
+  /* ── Scene wrapper ── */
+  .scene {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    z-index: 1;
+  }
+
+  /* ── Small label above bouquet ── */
+  .hint {
+    font-family: 'Caveat', cursive;
+    font-size: 1rem;
+    color: #e8a0b0;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.5rem;
+    opacity: 0.8;
+    animation: hintbob 2s ease-in-out infinite;
+    user-select: none;
+  }
+
+  @keyframes hintbob {
+    0%, 100% { transform: translateY(0); opacity: 0.7; }
+    50% { transform: translateY(-4px); opacity: 1; }
+  }
+
+  /* ── Bouquet container ── */
+  #bouquet-wrap {
+    position: relative;
+    width: 280px;
+    height: 320px;
+    cursor: pointer;
+    filter: drop-shadow(0 8px 24px rgba(232,130,155,0.18));
+  }
+
+  #bouquet-wrap:hover { filter: drop-shadow(0 12px 32px rgba(232,130,155,0.32)); }
+
+  /* Pulse ring */
+  #bouquet-wrap::before {
+    content: '';
+    position: absolute;
+    inset: 30px;
+    border-radius: 50%;
+    border: 2px solid rgba(232,160,176,0.35);
+    animation: pulseRing 2s ease-out infinite;
+    pointer-events: none;
+  }
+
+  #bouquet-wrap::after {
+    content: '';
+    position: absolute;
+    inset: 40px;
+    border-radius: 50%;
+    border: 2px solid rgba(232,160,176,0.2);
+    animation: pulseRing 2s ease-out infinite 0.5s;
+    pointer-events: none;
+  }
+
+  @keyframes pulseRing {
+    0% { transform: scale(0.9); opacity: 0.7; }
+    100% { transform: scale(1.35); opacity: 0; }
+  }
+
+  #bouquet-svg {
+    width: 100%;
+    height: 100%;
+    animation: bouquetBob 3s ease-in-out infinite;
+    transition: transform 0.15s ease;
+  }
+
+  #bouquet-wrap:hover #bouquet-svg {
+    animation: none;
+    transform: scale(1.05) rotate(-2deg);
+  }
+
+  @keyframes bouquetBob {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    33% { transform: translateY(-6px) rotate(1deg); }
+    66% { transform: translateY(-3px) rotate(-1deg); }
+  }
+
+  /* ── Burst particles ── */
+  .particle {
+    position: fixed;
+    pointer-events: none;
+    font-size: 1.4rem;
+    z-index: 50;
+    animation: burst 1s ease-out forwards;
+  }
+
+  @keyframes burst {
+    0% { transform: translate(0,0) scale(0.3) rotate(0deg); opacity: 1; }
+    60% { opacity: 1; }
+    100% { transform: translate(var(--tx), var(--ty)) scale(1) rotate(var(--rot)); opacity: 0; }
+  }
+
+  /* ── Note card ── */
+  #note-card {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 40;
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  #note-card.show {
+    pointer-events: all;
+    opacity: 1;
+  }
+
+  .note-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.7);
+    backdrop-filter: blur(6px);
+    animation: fadeIn 0.4s ease forwards;
+  }
+
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .note-inner {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    animation: notePop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    transform-origin: center;
+  }
+
+  @keyframes notePop {
+    0% { transform: scale(0.6) rotate(-4deg); opacity: 0; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+
+  .note-paper {
+    background: #fff;
+    border: 1.5px solid #f5c2cc;
+    border-radius: 4px 16px 16px 4px;
+    padding: 2.2rem 2.8rem;
+    max-width: 340px;
+    text-align: center;
+    box-shadow: 0 4px 40px rgba(232,130,155,0.15), 4px 4px 0 #f9dde3;
+    position: relative;
+  }
+
+  /* tape strip */
+  .note-paper::before {
+    content: '';
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%) rotate(-2deg);
+    width: 60px;
+    height: 22px;
+    background: rgba(255,200,215,0.55);
+    border-radius: 2px;
+    border: 1px solid rgba(232,160,176,0.3);
+  }
+
+  .note-text {
+    font-family: 'Caveat', cursive;
+    font-size: 2rem;
+    font-weight: 600;
+    color: #c4566a;
+    line-height: 1.3;
+    letter-spacing: 0.01em;
+  }
+
+  .note-sub {
+    font-family: 'Crimson Pro', serif;
+    font-style: italic;
+    font-size: 0.9rem;
+    color: #e8a0b0;
+    margin-top: 0.4rem;
+  }
+
+  .note-hearts {
+    font-size: 1.1rem;
+    letter-spacing: 0.3em;
+    color: #e8929f;
+    margin-top: 0.2rem;
+  }
+
+  .close-note {
+    font-family: 'Caveat', cursive;
+    font-size: 1rem;
+    color: #d08090;
+    background: none;
+    border: 1.5px solid #f5c2cc;
+    border-radius: 50px;
+    padding: 0.4rem 1.5rem;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: background 0.2s, color 0.2s, transform 0.2s;
+  }
+
+  .close-note:hover { background: #fff0f3; color: #c4566a; transform: scale(1.04); }
+
+
+
+  /* ── Anniversary label ── */
+  .anniversary-label {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Caveat', cursive;
+    font-size: 1.5rem;
+    color: #e8a0b0;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    z-index: 5;
+    pointer-events: none;
+    animation: labelFloat 3s ease-in-out infinite;
+  }
+
+  @keyframes labelFloat {
+    0%, 100% { transform: translateX(-50%) translateY(0); opacity: 0.75; }
+    50% { transform: translateX(-50%) translateY(-4px); opacity: 1; }
+  }
+
+  /* ── Drift hearts ── */
+  .drift-heart {
+    position: fixed;
+    pointer-events: none;
+    font-size: 0.9rem;
+    opacity: 0;
+    z-index: 0;
+    animation: drift 6s ease-in-out forwards;
+  }
+
+  @keyframes drift {
+    0% { transform: translate(0, 0) scale(0.5); opacity: 0; }
+    20% { opacity: 0.6; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(1.1); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="scene">
+  <div class="hint" id="hint-text">tap the bouquet ♡</div>
+  <div id="bouquet-wrap" onclick="clickBouquet()">
+    <svg id="bouquet-svg" viewBox="0 0 280 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Generated dynamically -->
+    </svg>
+  </div>
+</div>
+
+<div class="anniversary-label">happy 10.7 babydoll ♡</div>
+
+<!-- Note card -->
+<div id="note-card">
+  <div class="note-backdrop" onclick="closeNote()"></div>
+  <div class="note-inner">
+    <div class="note-paper">
+      <div class="note-hearts" id="note-hearts">♡ ♡ ♡</div>
+      <div class="note-text" id="note-text">i love you silly</div>
+      <div class="note-sub" id="note-sub">always & forever</div>
+    </div>
+    <button class="close-note" onclick="nextNote()">see another note ✦</button>
+  </div>
+</div>
+
+
+
+<script>
+// ── Notes pool ── personalised for 10 years together ♡
+const notes = [
+  { text: "10 years and i still get butterflies", sub: "genuinely embarrassing, honestly" },
+  { text: "you're my favourite person", sub: "by a very long way" },
+  { text: "i would pick you again", sub: "every single time. no hesitation." },
+  { text: "you've seen me at my worst", sub: "and stayed. that's wild. i love you." },
+  { text: "a whole decade with you", sub: "and i still think you're the funniest" },
+  { text: "hi, it's me, your girlfriend", sub: "just checking — still obsessed with you" },
+  { text: "you're my home", sub: "wherever you are, that's where i want to be" },
+  { text: "10 years of inside jokes", sub: "we are genuinely unhinged together" },
+  { text: "sorry for all the times i was annoying", sub: "i was going to say 'a few times' but let's be honest" },
+  { text: "you make everything better", sub: "even the boring Tuesdays" },
+  { text: "still my favourite what-if that came true", sub: "glad we figured it out" },
+  { text: "i know all your bad habits", sub: "and i think you're perfect anyway" },
+  { text: "you've ruined all other people for me", sub: "very rude of you, truly" },
+  { text: "a decade down,", sub: "the rest of them too, please" },
+  { text: "you get me in a way nobody else does", sub: "it's a little scary how well you know me" },
+  { text: "i like you so much it's actually ridiculous", sub: "ten years and it still hasn't worn off" },
+  { text: "you're my person", sub: "you have been for 10 years. don't forget it." },
+  { text: "growing up with you has been the best thing", sub: "look at us go ♡" },
+  { text: "thank you for still choosing me", sub: "every day, for 3,650 days. not that i counted." },
+  { text: "you're genuinely my best friend", sub: "which is very convenient since i love you" },
+  { text: "i would pick you every single time", sub: "not that i'm ever letting you go" },
+  { text: "it's scary how well you know me", sub: "and you still stuck around. bold of you." },
+  { text: "you're the silliest person i know", sub: "and i love it" },
+  { text: "i love you so much", sub: "so so so much. embarrassingly much." },
+  { text: "IFLY", sub: "♡" },
+];
+
+// ── Flower definitions ──
+// Each bouquet = array of flower configs
+const flowerPalettes = [
+  { stem: '#7daa72', leaf: '#91c27f', bg: '#f9e0e8' },
+  { stem: '#7aaa8a', leaf: '#85c99a', bg: '#e8f5e9' },
+  { stem: '#8a9cb5', leaf: '#a5bcd0', bg: '#e8eef5' },
+  { stem: '#b0927a', leaf: '#c9ab8e', bg: '#f5ede5' },
+  { stem: '#9a7ab5', leaf: '#b599d0', bg: '#f0e8f8' },
+];
+
+const flowerTypes = [
+  // Rose-like
+  (cx, cy, r, col) => `
+    <g transform="translate(${cx},${cy})">
+      ${[0,60,120,180,240,300].map(a => `
+        <ellipse cx="${Math.cos(a*Math.PI/180)*r*0.55}" cy="${Math.sin(a*Math.PI/180)*r*0.55}"
+          rx="${r*0.55}" ry="${r*0.35}"
+          transform="rotate(${a})"
+          fill="${col}" stroke="white" stroke-width="1" opacity="0.92"/>
+      `).join('')}
+      <circle r="${r*0.3}" fill="${col}" filter="url(#darken)"/>
+      <circle r="${r*0.15}" fill="white" opacity="0.6"/>
+    </g>`,
+
+  // Daisy
+  (cx, cy, r, col) => `
+    <g transform="translate(${cx},${cy})">
+      ${[0,40,80,120,160,200,240,280,320].map(a => `
+        <ellipse cx="${Math.cos(a*Math.PI/180)*r*0.65}" cy="${Math.sin(a*Math.PI/180)*r*0.65}"
+          rx="${r*0.22}" ry="${r*0.42}"
+          transform="rotate(${a})"
+          fill="${col}" stroke="white" stroke-width="0.8" opacity="0.88"/>
+      `).join('')}
+      <circle r="${r*0.28}" fill="#ffe066" stroke="white" stroke-width="1"/>
+      <circle r="${r*0.12}" fill="#ffca28" opacity="0.8"/>
+    </g>`,
+
+  // Tulip
+  (cx, cy, r, col) => `
+    <g transform="translate(${cx},${cy})">
+      <path d="M0,${r} C${-r*0.7},${r*0.3} ${-r*0.8},${-r*0.6} 0,${-r}
+               C${r*0.8},${-r*0.6} ${r*0.7},${r*0.3} 0,${r}Z"
+        fill="${col}" stroke="white" stroke-width="1" opacity="0.93"/>
+      <path d="M0,${r*0.1} C${-r*0.3},${-r*0.2} ${-r*0.35},${-r*0.7} 0,${-r*0.85}"
+        stroke="white" stroke-width="1.2" fill="none" opacity="0.5"/>
+    </g>`,
+
+  // Star flower
+  (cx, cy, r, col) => `
+    <g transform="translate(${cx},${cy})">
+      ${[0,72,144,216,288].map(a => `
+        <path d="M0,0 L${Math.cos((a-90)*Math.PI/180)*r*0.5},${Math.sin((a-90)*Math.PI/180)*r*0.5}
+                 L${Math.cos((a-54)*Math.PI/180)*r},${Math.sin((a-54)*Math.PI/180)*r}
+                 L${Math.cos((a-18)*Math.PI/180)*r*0.5},${Math.sin((a-18)*Math.PI/180)*r*0.5}Z"
+          fill="${col}" stroke="white" stroke-width="0.8" opacity="0.9"/>
+      `).join('')}
+      <circle r="${r*0.25}" fill="#fff9c4"/>
+    </g>`,
+
+  // Poppy
+  (cx, cy, r, col) => `
+    <g transform="translate(${cx},${cy})">
+      ${[0,90,180,270].map(a => `
+        <ellipse cx="${Math.cos(a*Math.PI/180)*r*0.3}" cy="${Math.sin(a*Math.PI/180)*r*0.3}"
+          rx="${r*0.6}" ry="${r*0.42}"
+          transform="rotate(${a})"
+          fill="${col}" stroke="white" stroke-width="1" opacity="0.9"/>
+      `).join('')}
+      <circle r="${r*0.22}" fill="#3a2a2a" opacity="0.85"/>
+      ${[0,45,90,135,180,225,270,315].map(a => `
+        <circle cx="${Math.cos(a*Math.PI/180)*r*0.17}" cy="${Math.sin(a*Math.PI/180)*r*0.17}"
+          r="1.5" fill="#fffde7" opacity="0.9"/>
+      `).join('')}
+    </g>`,
+];
+
+// Color palettes for flowers
+const bloomColors = [
+  ['#f48fb1','#f06292','#ec407a','#e91e63'],
+  ['#ffb3ba','#ff8fab','#ff6b8a','#e05c78'],
+  ['#ce93d8','#ba68c8','#ab47bc','#9c27b0'],
+  ['#fff176','#ffee58','#fdd835','#f9a825'],
+  ['#80cbc4','#4db6ac','#26a69a','#009688'],
+  ['#ffcc80','#ffa726','#ef8c00','#e65100'],
+  ['#b39ddb','#9575cd','#7e57c2','#673ab7'],
+  ['#a5d6a7','#66bb6a','#43a047','#2e7d32'],
+  ['#ff8a65','#ff7043','#f4511e','#e64a19'],
+  ['#f48fb1','#ce93d8','#9fa8da','#80cbc4'],
+];
+
+let bouquetIndex = 0;
+let noteIndex = 0;
+let lastNoteIndex = -1;
+
+function pickColor(palette) {
+  return palette[Math.floor(Math.random() * palette.length)];
+}
+
+function drawBouquet(seed) {
+  const rng = mulberry32(seed);
+  const rand = () => rng();
+
+  const svg = document.getElementById('bouquet-svg');
+
+  // Pick palette
+  const colorPalette = bloomColors[Math.floor(rand() * bloomColors.length)];
+  const palette2 = bloomColors[Math.floor(rand() * bloomColors.length)];
+  const stemColor = ['#6aaa60','#7daa72','#5a9e55','#8db870'][Math.floor(rand()*4)];
+  const leafColor = ['#85c278','#7ab870','#6aaa60','#91c27f'][Math.floor(rand()*4)];
+  const wrapColor = ['#f5c2cc','#fde0e8','#ffe0f0','#fcdce8','#f9d0e0'][Math.floor(rand()*5)];
+  const ribbonColor = ['#e8929f','#d4789a','#c96b8a','#de8ba8'][Math.floor(rand()*4)];
+
+  // Flower arrangement: 5–7 blooms
+  const count = 5 + Math.floor(rand() * 3);
+  const flowers = [];
+
+  // Positions roughly in a bouquet shape
+  const positions = [
+    [140, 70],
+    [100, 100], [180, 95],
+    [70, 140], [210, 135],
+    [115, 55], [165, 58],
+    [85, 110],
+  ].slice(0, count);
+
+  let svgContent = `
+    <defs>
+      <filter id="darken" x="-20%" y="-20%" width="140%" height="140%">
+        <feColorMatrix type="saturate" values="1.3"/>
+        <feComponentTransfer><feFuncA type="linear" slope="0.85"/></feComponentTransfer>
+      </filter>
+    </defs>
+  `;
+
+  // Stems
+  positions.forEach(([x, y]) => {
+    const wobble = (rand() - 0.5) * 8;
+    svgContent += `<path d="M${x + wobble},${y + 30} C${x + wobble*0.5},${y+80} ${140 + (rand()-0.5)*20},200 ${140 + (rand()-0.5)*14},235"
+      stroke="${stemColor}" stroke-width="${1.5 + rand()}" fill="none" stroke-linecap="round" opacity="0.85"/>`;
+  });
+
+  // Leaves
+  for (let i = 0; i < 4; i++) {
+    const lx = 90 + rand() * 100;
+    const ly = 140 + rand() * 80;
+    const langle = -40 + rand() * 80;
+    const lsize = 18 + rand() * 14;
+    svgContent += `<ellipse cx="${lx}" cy="${ly}" rx="${lsize}" ry="${lsize*0.4}"
+      transform="rotate(${langle},${lx},${ly})"
+      fill="${leafColor}" stroke="white" stroke-width="0.6" opacity="0.8"/>`;
+  }
+
+  // Wrapping paper / cone
+  svgContent += `
+    <path d="M80,235 L60,300 L220,300 L200,235Z" fill="${wrapColor}" stroke="white" stroke-width="1.5" opacity="0.9"/>
+    <path d="M80,235 L60,300 L140,275 Z" fill="${wrapColor}" opacity="0.6"/>
+    <path d="M200,235 L220,300 L140,275 Z" fill="${wrapColor}" opacity="0.45"/>
+  `;
+
+  // Ribbon bow
+  svgContent += `
+    <path d="M120,240 C110,228 95,230 100,240 C105,250 120,242 140,240 C160,238 175,250 180,240 C185,230 170,228 160,240"
+      stroke="${ribbonColor}" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="140" cy="240" r="5" fill="${ribbonColor}"/>
+  `;
+
+  // Flowers on top
+  positions.forEach(([x, y], i) => {
+    const type = Math.floor(rand() * flowerTypes.length);
+    const r = 20 + rand() * 12;
+    const col = i % 2 === 0 ? pickColor(colorPalette) : pickColor(palette2);
+    svgContent += flowerTypes[type](x, y, r, col);
+  });
+
+  // Tiny filler buds
+  for (let i = 0; i < 6; i++) {
+    const bx = 85 + rand() * 110;
+    const by = 65 + rand() * 90;
+    const br = 4 + rand() * 5;
+    const bc = ['#ffe0e6','#fff9c4','#e8f5e9','#f3e5f5','#e3f2fd'][Math.floor(rand()*5)];
+    svgContent += `<circle cx="${bx}" cy="${by}" r="${br}" fill="${bc}" stroke="white" stroke-width="0.8" opacity="0.85"/>`;
+  }
+
+  svg.innerHTML = svgContent;
+}
+
+// Simple seeded RNG
+function mulberry32(seed) {
+  return function() {
+    seed += 0x6D2B79F5;
+    let t = seed;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+function spawnParticles(x, y) {
+  const icons = ['♡', '✿', '✦', '❀', '♪', '˚', '✧', '❁', '✾'];
+  for (let i = 0; i < 18; i++) {
+    const el = document.createElement('div');
+    el.className = 'particle';
+    el.textContent = icons[Math.floor(Math.random() * icons.length)];
+    const angle = (i / 18) * Math.PI * 2 + (Math.random() - 0.5) * 0.8;
+    const dist = 80 + Math.random() * 120;
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.style.setProperty('--tx', Math.cos(angle) * dist + 'px');
+    el.style.setProperty('--ty', Math.sin(angle) * dist + 'px');
+    el.style.setProperty('--rot', (Math.random() * 360) + 'deg');
+    el.style.color = ['#e8929f','#f4a7b9','#ce93d8','#ffe066','#f48fb1'][Math.floor(Math.random()*5)];
+    el.style.animationDelay = Math.random() * 0.1 + 's';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1100);
+  }
+}
+
+function spawnDriftHearts() {
+  for (let i = 0; i < 8; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'drift-heart';
+      el.textContent = ['♡','✿','❀','✦'][Math.floor(Math.random()*4)];
+      el.style.left = (20 + Math.random() * 60) + 'vw';
+      el.style.top = (20 + Math.random() * 60) + 'vh';
+      el.style.setProperty('--dx', ((Math.random()-0.5)*80)+'px');
+      el.style.setProperty('--dy', (-60 - Math.random()*80)+'px');
+      el.style.color = ['#f48fb1','#ce93d8','#ffe066','#e8929f'][Math.floor(Math.random()*4)];
+      el.style.animationDelay = Math.random()*0.4+'s';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 6500);
+    }, i * 180);
+  }
+}
+
+function getNote() {
+  let idx;
+  do { idx = Math.floor(Math.random() * notes.length); } while (idx === lastNoteIndex);
+  lastNoteIndex = idx;
+  return notes[idx];
+}
+
+function clickBouquet() {
+  const wrap = document.getElementById('bouquet-wrap');
+  const rect = wrap.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+
+  spawnParticles(cx, cy);
+  spawnDriftHearts();
+
+  // Show note
+  const note = getNote();
+  document.getElementById('note-text').textContent = note.text;
+  document.getElementById('note-sub').textContent = note.sub;
+  const card = document.getElementById('note-card');
+  card.classList.add('show');
+
+  // Hint changes
+  document.getElementById('hint-text').textContent = 'tap again ♡';
+}
+
+function nextNote() {
+  // Close the note card
+  document.getElementById('note-card').classList.remove('show');
+  // Load a fresh bouquet with a tiny delay so the close feels smooth
+  setTimeout(() => {
+    bouquetIndex++;
+    drawBouquet(bouquetIndex * 997 + Date.now() % 1000);
+    document.getElementById('hint-text').textContent = 'tap the bouquet ♡';
+  }, 280);
+}
+
+function closeNote() {
+  document.getElementById('note-card').classList.remove('show');
+}
+
+function nextBouquet() {
+  bouquetIndex++;
+  drawBouquet(bouquetIndex * 997 + Date.now() % 1000);
+}
+
+// Ambient floating petals
+function addAmbientPetal() {
+  const el = document.createElement('div');
+  el.className = 'petal-float';
+  el.textContent = ['✿','❀','♡','✦','❁'][Math.floor(Math.random()*5)];
+  el.style.left = Math.random() * 100 + 'vw';
+  el.style.animationDuration = (7 + Math.random() * 6) + 's';
+  el.style.animationDelay = (Math.random() * 4) + 's';
+  el.style.color = ['#f4a7b9','#ce93d8','#ffe066','#a5d6a7','#90caf9'][Math.floor(Math.random()*5)];
+  el.style.fontSize = (0.7 + Math.random() * 0.8) + 'rem';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 14000);
+}
+
+// Init
+drawBouquet(42);
+setInterval(addAmbientPetal, 2200);
+addAmbientPetal();
+addAmbientPetal();
+</script>
+</body>
+</html>
